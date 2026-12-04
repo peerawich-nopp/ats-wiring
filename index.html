@@ -38,7 +38,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px so
 @media print{header,nav,.np{display:none!important}body{background:#fff;color:#000}.card{break-inside:avoid}}
 </style></head>
 <body>
-<header><b>ระบบตรวจสอบงาน Wiring ภายในตู้ ATS</b><small>Wiring Inspection System for ATS Cabinets · <span style="color:#4ade80">● ซิงค์แบบเรียลไทม์</span></small></header>
+<header><span id="who" style="float:right;font-size:13px;opacity:.9"></span><b>ระบบตรวจสอบงาน Wiring ภายในตู้ ATS</b><small>Wiring Inspection System for ATS Cabinets · <span style="color:#4ade80">● ซิงค์แบบเรียลไทม์</span></small></header>
 <div class="app"><nav id="nav"></nav><main id="main">กำลังโหลด...</main></div>
 <input type="file" id="file" accept="image/*" hidden>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -46,6 +46,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px so
 <script>
 // ===== ตั้งค่า Firebase: วางค่าจาก Firebase Console ตรงนี้ =====
 window.FIREBASE_CONFIG={apiKey:"AIzaSyDwvl_ddu8D1J6PMksgv8bzKe9OoQ3d_Eo",authDomain:"ats-wiring.firebaseapp.com",projectId:"ats-wiring",storageBucket:"ats-wiring.firebasestorage.app",messagingSenderId:"552340960250",appId:"1:552340960250:web:eb1d7aed8d7174afbaea43"};
+window.ADMINS=["ริส"]; // ชื่อที่เป็น Administrator (เพิ่มได้ เช่น ["ริส","ชื่ออื่น"])
 // ===============================================================
 </script>
 <script>
@@ -71,7 +72,7 @@ function shrink(f){return new Promise((ok,no)=>{const im=new Image(),u=URL.creat
   S.name=localStorage.getItem('ats_name')||'';
   if(!S.name){$main.innerHTML='<div class="card"><h3>ใส่ชื่อของคุณ (ใช้บันทึกว่าใครเป็นผู้แก้ไข)</h3><input id="nm" placeholder="ชื่อ"><p><button class="p" id="nmb">เข้าใช้งาน</button></p></div>';
     S.name=await new Promise(res=>{document.getElementById('nmb').onclick=()=>{const v=document.getElementById('nm').value.trim();if(v){localStorage.setItem('ats_name',v);res(v)}}})}
-  S.uid=S.name;S.admin=true;
+  S.name=S.name.trim();S.uid=S.name;S.admin=(window.ADMINS||[]).includes(S.name);
   sub('categories','cats',by);sub('items','items',by);sub('inspections','insps',(a,b)=>(b.created||0)-(a.created||0));sub('auditlog','log',(a,b)=>(b.at||0)-(a.at||0));
   S.ready=true;render();
 })();
@@ -92,11 +93,12 @@ function photoBtn(scope,id,it){return S.assets?`<button class="np" data-a="photo
 function render(){
   const r=(location.hash.slice(1)||'dashboard'),[pg,...rest]=r.split('-'),id=rest.join('-');
   const links=[['dashboard','Dashboard'],['new','เริ่มตรวจสอบ'],['history','ประวัติการตรวจสอบ'],['log','ประวัติการแก้ไข']];
-  links.push(['manage','จัดการหัวข้อ Checklist']);if(S.admin)links.push(['users','ผู้ใช้งาน']);
+  if(S.admin)links.push(['manage','จัดการหัวข้อ Checklist'],['users','ผู้ใช้งาน']);
+  document.getElementById('who').textContent=S.name?S.name+' ('+(S.admin?'Administrator':'Inspector')+')':'';
   $nav.innerHTML=links.map(([k,l])=>`<a href="#${k}" class="${pg===k?'on':''}">${l}</a>`).join('');
   if(!S.db)return $main.innerHTML='<div class="card">ไม่สามารถเชื่อมต่อฐานข้อมูลได้ กรุณาเปิดหน้านี้ผ่านบัญชีที่ลงชื่อเข้าใช้แล้ว</div>';
   if(!S.ready)return;
-  const P={dashboard,new:newp,log:logp,inspect:insp,report,history:hist,manage,users:S.admin?users:dashboard}[pg]||dashboard;
+  const P={dashboard,new:newp,log:logp,inspect:insp,report,history:hist,manage:S.admin?manage:dashboard,users:S.admin?users:dashboard}[pg]||dashboard;
   $main.innerHTML=(S.err?`<div class="card">${esc(S.err)}</div>`:'')+P(id);
   loadPeople();
 }
@@ -129,7 +131,7 @@ function insp(id){
     return `<h3>${esc(c.name)}</h3>${its.map(it=>itemH(i,it,ro)).join('')}`}).join('');
   return `<h2>Wiring Inspection Checklist</h2><div class="card"><b>${esc(i.no)}</b> · Job ${esc(i.job)} · ${esc(i.dwg)} · ${esc(i.cust)}<br><span class="mu">ผู้ตรวจสอบ ${esc(i.inspector)} · ${esc(i.date)} · บันทึกอัตโนมัติ · แก้ไขล่าสุด ${who(i.lastBy||i.uid,i.lastAt||i.created)}</span> ${tag(s)}</div>
   ${body||`<div class="card">ยังไม่มีหัวข้อตรวจสอบที่เปิดใช้งาน${S.admin?' — เพิ่มได้ที่เมนู "จัดการหัวข้อ Checklist"':' — ติดต่อผู้ดูแลระบบ'}</div>`}
-  <p class="row">${ro?`<button data-a="reopen" data-id="${i.id}">เปิดแก้ไขอีกครั้ง</button>`:`<button class="p" data-a="finish" data-id="${i.id}">บันทึกและสรุปผล</button>`}<a href="#report-${i.id}">ดูรายงาน</a><a href="#manage">แก้ไขหัวข้อ Checklist</a><a href="#log-${i.id}">ประวัติการแก้ไข</a></p>`;
+  <p class="row">${ro?`<button data-a="reopen" data-id="${i.id}">เปิดแก้ไขอีกครั้ง</button>`:`<button class="p" data-a="finish" data-id="${i.id}">บันทึกและสรุปผล</button>`}<a href="#report-${i.id}">ดูรายงาน</a>${S.admin?'<a href="#manage">แก้ไขหัวข้อ Checklist</a>':''}<a href="#log-${i.id}">ประวัติการแก้ไข</a></p>`;
 }
 function itemH(i,it,ro){
   const r=(i.results||{})[it.id]||{},d=r.d||{},dis=ro?'disabled':'';
@@ -175,7 +177,7 @@ function manage(){
 
 function users(){
   const ids=[...new Set(S.insps.map(i=>i.uid).filter(Boolean))];
-  return `<h2>ผู้ใช้งาน (User Management)</h2><div class="card"><p><b>Administrator</b> = เจ้าของ/ผู้มีสิทธิ์แก้ไข artifact นี้ (จัดการหัวข้อ ผู้ใช้ ข้อมูลระบบ ดูทุกอย่าง)<br><b>Inspector</b> = ผู้ที่ได้รับเชิญให้เข้าใช้งาน (ตรวจสอบ บันทึกผล บันทึกข้อผิดพลาด ดูประวัติ)<br>ระบบทดลองนี้ระบุตัวตนด้วยชื่อที่กรอกตอนเข้าใช้งาน ไม่มีรหัสผ่าน และทุกคนมีสิทธิ์เท่ากัน</p></div>
+  return `<h2>ผู้ใช้งาน (User Management)</h2><div class="card"><p><b>Administrator</b> = ชื่อที่อยู่ในรายชื่อแอดมินของระบบ (จัดการหัวข้อ Checklist ดูหน้าผู้ใช้งาน ตรวจสอบและดูประวัติทั้งหมด)<br><b>Inspector</b> = ชื่ออื่นทั้งหมด (ตรวจสอบ บันทึกผลและข้อผิดพลาด ดูประวัติ)<br>ระบบทดลองนี้ระบุตัวตนด้วยชื่อที่กรอกตอนเข้าใช้งาน ไม่มีรหัสผ่าน จึงเป็นเพียงการแยกหน้าจอ ไม่ใช่ความปลอดภัยจริง</p></div>
   <div class="card"><h3>ผู้ที่เคยสร้างรายการตรวจสอบ</h3>${ids.map(u=>{const n=S.insps.filter(i=>i.uid===u).length;return `<div>${esc(S.people[u]||'ผู้ใช้')} · ${n} รายการ</div>`}).join('')||'<span class="mu">ยังไม่มี</span>'}</div>`;
 }
 async function loadPeople(){return;const ids=[...new Set([...S.insps.flatMap(i=>[i.uid,i.lastBy,...Object.values(i.results||{}).map(x=>x.by)]),...S.items.map(x=>x.by),...S.cats.map(x=>x.by),...S.log.map(x=>x.by)].filter(Boolean))];if(!ids.length)return;try{const p=await S.user.profiles(ids);let ch=false;ids.forEach(u=>{const n=(p[u]||{}).name||'';if(n&&S.people[u]!==n){S.people[u]=n;ch=true}});if(ch)render()}catch(e){}}
