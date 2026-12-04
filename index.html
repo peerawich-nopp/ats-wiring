@@ -38,7 +38,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px so
 @media print{header,nav,.np{display:none!important}body{background:#fff;color:#000}.card{break-inside:avoid}}
 </style></head>
 <body>
-<header><span id="who" style="float:right;font-size:13px;opacity:.9"></span><b>ระบบตรวจสอบงาน Wiring ภายในตู้ ATS</b><small>Wiring Inspection System for ATS Cabinets · <span style="color:#4ade80">● ซิงค์แบบเรียลไทม์</span></small></header>
+<header><button data-a="logout" style="float:right;margin-left:10px;padding:3px 10px;font-size:12px">ออกจากระบบ</button><span id="who" style="float:right;font-size:13px;opacity:.9"></span><b>ระบบตรวจสอบงาน Wiring ภายในตู้ ATS</b><small>Wiring Inspection System for ATS Cabinets · <span style="color:#4ade80">● ซิงค์แบบเรียลไทม์</span></small></header>
 <div class="app"><nav id="nav"></nav><main id="main">กำลังโหลด...</main></div>
 <input type="file" id="file" accept="image/*" hidden>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -147,7 +147,7 @@ function report(id){
   const i=S.insps.find(x=>x.id===id);if(!i)return '<div class="card">ไม่พบรายการ</div>';
   const s=stat(i),fails=Object.entries(i.results||{}).filter(([,x])=>x.r==='fail');
   return `<h2>รายงานผลการตรวจสอบ (Inspection Report)</h2>
-  <p class="np"><button class="p" data-a="back" data-id="${i.id}">กลับไปที่ Checklist</button> <a href="#log-${i.id}">ประวัติการแก้ไขใบงานนี้</a> <button onclick="window.print()">พิมพ์ / บันทึก PDF</button></p>
+  <p class="np"><button class="p" data-a="back" data-id="${i.id}">กลับไปที่ Checklist</button> <a href="#log-${i.id}">ประวัติการแก้ไขใบงานนี้</a> <button onclick="window.print()">พิมพ์ / บันทึก PDF</button>${S.admin?` <button class="d" data-a="delinsp" data-id="${i.id}">ลบใบตรวจสอบนี้</button>`:''}</p>
   <div class="card"><div class="f2"><div>ตู้ ATS: <b>${esc(i.no)}</b></div><div>Job No.: ${esc(i.job)}</div><div>Drawing/Rev: ${esc(i.dwg)}</div><div>ลูกค้า/โครงการ: ${esc(i.cust)}</div><div>ผู้ตรวจสอบ: ${esc(i.inspector)}</div><div>วันที่: ${esc(i.date)}</div></div>${i.note?`<p>หมายเหตุ: ${esc(i.note)}</p>`:''}<p>สถานะ: ${tag(s)} แก้ไขล่าสุด ${who(i.lastBy||i.uid,i.lastAt||i.created)}</p></div>
   <div class="grid"><div class="kpi"><b>${s.all}</b><span>รายการทั้งหมด</span></div><div class="kpi"><b>${s.p}</b><span>Pass</span></div><div class="kpi"><b>${s.f}</b><span>Fail</span></div><div class="kpi"><b>${s.n}</b><span>N/A</span></div></div>
   <div class="card"><h3>รายการที่ไม่ผ่าน</h3>${fails.map(([k,x])=>{const d=x.d||{};return `<div class="defect"><b>${esc(x.c)} › ${esc(x.t)}</b> ${who(x.by,x.at)}<br>ตำแหน่ง: ${esc(d.loc)} · ปัญหา: ${esc(d.desc)}<br>วิธีแก้ไข: ${esc(d.fix)} · ผู้รับผิดชอบ: ${esc(d.owner)}${x.note?`<br>หมายเหตุ: ${esc(x.note)}`:''}${imgs([...(x.imgs||[]),...(d.imgs||[])])}
@@ -162,7 +162,7 @@ function hist(){
   <div><label>ค้นหา: ตู้ ATS / Job No. / Drawing No. / ผู้ตรวจสอบ</label><input data-h="q" value="${esc(H.q)}"></div>
   <div><label>ตั้งแต่วันที่</label><input type="date" data-h="from" value="${H.from}"></div><div><label>ถึงวันที่</label><input type="date" data-h="to" value="${H.to}"></div>
   <div><label>สถานะ</label><select data-h="st">${[['','ทั้งหมด'],['prog','กำลังตรวจสอบ'],['pass','ผ่าน'],['fail','ไม่ผ่าน']].map(([k,v])=>`<option value="${k}" ${H.st===k?'selected':''}>${v}</option>`).join('')}</select></div></div></div>
-  <div class="card wrap"><table><tr><th>ตู้ ATS</th><th>Job No.</th><th>Drawing</th><th>วันที่</th><th>ผู้ตรวจสอบ</th><th>สถานะ</th></tr>${l.map(i=>`<tr class="k" data-a="open" data-id="${i.id}"><td>${esc(i.no)}</td><td>${esc(i.job)}</td><td>${esc(i.dwg)}</td><td>${esc(i.date)}</td><td>${esc(i.inspector)}</td><td>${tag(stat(i))}</td></tr>`).join('')||'<tr><td colspan=6 class="mu">ไม่พบข้อมูล</td></tr>'}</table></div>`;
+  <div class="card wrap"><table><tr><th>ตู้ ATS</th><th>Job No.</th><th>Drawing</th><th>วันที่</th><th>ผู้ตรวจสอบ</th><th>สถานะ</th><th></th></tr>${l.map(i=>`<tr class="k" data-a="open" data-id="${i.id}"><td>${esc(i.no)}</td><td>${esc(i.job)}</td><td>${esc(i.dwg)}</td><td>${esc(i.date)}</td><td>${esc(i.inspector)}</td><td>${tag(stat(i))}</td><td>${S.admin?`<button class="d" data-a="delinsp" data-id="${i.id}">ลบ</button>`:''}</td></tr>`).join('')||'<tr><td colspan=6 class="mu">ไม่พบข้อมูล</td></tr>'}</table></div>`;
 }
 
 function manage(){
@@ -189,7 +189,7 @@ function logw(kind,ref,ctx,label,o,n){try{col('auditlog').doc(nid()).set({kind,r
 const logi=(id,l)=>{const i=S.insps.find(x=>x.id===id)||{};logw('inspection',id,`${i.no} / ${i.job}`,l,'','')};
 function logRes(i,nr,cur,patch){const ctx=`${i.no} / ${i.job}`,lab=`${nr.c} › ${nr.t}`;const ch=(k,o,n)=>{if(JSON.stringify(o)!==JSON.stringify(n))logw('result',i.id,ctx,lab+' · '+FN[k],dv(k,o),dv(k,n))};for(const k in patch){if(k==='d'){for(const s in patch.d)ch('d.'+s,(cur.d||{})[s],patch.d[s])}else ch(k,cur[k],patch[k])}}
 function logp(id){const q=H.lq.toLowerCase();const l=S.log.filter(x=>(!id||x.ref===id)&&(!q||[x.ctx,x.label,x.old,x.nw,S.people[x.by]].some(v=>String(v||'').toLowerCase().includes(q)))).slice(0,300);
-return `<h2>ประวัติการแก้ไข (Audit Log)${id?' · เฉพาะใบงานนี้':''}</h2><div class="card"><label>ค้นหา: ผู้แก้ไข / ตู้ / รายการ / ค่า</label><input data-h="lq" value="${esc(H.lq)}">${id?'<p><a href="#log">ดูทั้งหมด</a></p>':''}</div><div class="card wrap"><table><tr><th>วันเวลา</th><th>ผู้แก้ไข</th><th>งาน</th><th>รายการ</th><th>ก่อน</th><th>หลัง</th></tr>${l.map(x=>`<tr><td>${new Date(x.at).toLocaleString('th-TH')}</td><td>${esc(S.people[x.by]||'ผู้ใช้')}</td><td>${esc(x.ctx)}</td><td>${esc(x.label)}</td><td>${esc(x.old)}</td><td>${esc(x.nw)}</td></tr>`).join('')||'<tr><td colspan=6 class="mu">ยังไม่มีประวัติ</td></tr>'}</table></div>`}
+return `<h2>ประวัติการแก้ไข (Audit Log)${id?' · เฉพาะใบงานนี้':''}</h2><div class="card"><label>ค้นหา: ผู้แก้ไข / ตู้ / รายการ / ค่า</label><input data-h="lq" value="${esc(H.lq)}">${id?'<p><a href="#log">ดูทั้งหมด</a></p>':''}${S.admin?`<p><button class="d" data-a="clearlog" data-id="${id}">ล้างประวัติการแก้ไข${id?'ของใบงานนี้':'ทั้งหมด'}</button></p>`:''}</div><div class="card wrap"><table><tr><th>วันเวลา</th><th>ผู้แก้ไข</th><th>งาน</th><th>รายการ</th><th>ก่อน</th><th>หลัง</th></tr>${l.map(x=>`<tr><td>${new Date(x.at).toLocaleString('th-TH')}</td><td>${esc(S.people[x.by]||'ผู้ใช้')}</td><td>${esc(x.ctx)}</td><td>${esc(x.label)}</td><td>${esc(x.old)}</td><td>${esc(x.nw)}</td></tr>`).join('')||'<tr><td colspan=6 class="mu">ยังไม่มีประวัติ</td></tr>'}</table></div>`}
 async function setRes(iid,itid,patch){
   const i=S.insps.find(x=>x.id===iid),it=S.items.find(x=>x.id===itid),cur=(i.results||{})[itid]||{},cat=it&&S.cats.find(c=>c.id===it.cat);
   const nr={t:cur.t||(it?it.text:''),how:cur.how||(it?it.how||'':''),c:cur.c||(cat?cat.name:''),...cur,...patch,by:S.uid,at:Date.now()};
@@ -203,6 +203,10 @@ async function swap(t,id,dir){
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id;
   if(a==='open'){const i=S.insps.find(x=>x.id===id);location.hash=(i.status==='done'?'report-':'inspect-')+id}
+  else if(a==='logout'){localStorage.removeItem('ats_name');location.reload()}
+  else if(a==='delinsp'||a==='clearlog'){const key=a+id;if(armed!==key){armed=key;b.textContent='ยืนยันลบ?';setTimeout(()=>{if(armed===key){armed=null;render()}},3000);return}armed=null;
+    if(a==='delinsp'){const i=S.insps.find(x=>x.id===id)||{},lg=S.log.filter(x=>x.ref===id);logw('inspection','',`${i.no} / ${i.job}`,'ลบใบตรวจสอบ','','');await col('inspections').doc(id).delete();for(const x of lg)await col('auditlog').doc(x.id).delete();location.hash='history'}
+    else{const lg=S.log.filter(x=>!id||x.ref===id);for(const x of lg)await col('auditlog').doc(x.id).delete();logw('log',id,'','ล้างประวัติการแก้ไข'+(id?'ของใบงานนี้':'ทั้งหมด'),lg.length+' รายการ','')}}
   else if(a==='back')location.hash='inspect-'+id;
   else if(a==='start'){const g=k=>document.getElementById('n_'+k).value.trim();if(!g('no')||!g('job')){alert;b.textContent='กรุณากรอกหมายเลขตู้และ Job No.';return}
     const n=nid();logw('inspection',n,g('no')+' / '+g('job'),'สร้างใบตรวจสอบ','','');await col('inspections').doc(n).set({no:g('no'),job:g('job'),dwg:g('dwg'),cust:g('cust'),inspector:g('insp'),date:g('date'),note:g('note'),status:'prog',uid:S.uid,created:Date.now(),results:{}});location.hash='inspect-'+n}
