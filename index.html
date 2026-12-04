@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ระบบตรวจสอบงาน Wiring ตู้ ATS</title>
+<style>
+:root{--bg:#eef2f7;--card:#fff;--tx:#17212b;--mu:#64748b;--bd:#d6dee8;--pri:#1d4ed8;--sb:#12254a;--ok:#15803d;--bad:#b91c1c;--wa:#b45309;--in:#f8fafc;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1621;--card:#16212f;--tx:#e6edf5;--mu:#93a4b8;--bd:#2a3a4e;--pri:#6b95ff;--sb:#0a1426;--ok:#4ade80;--bad:#f87171;--wa:#fbbf24;--in:#0e1621}}
+html{color-scheme:light dark;scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 "Sarabun","Noto Sans Thai",system-ui,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--sb);z-index:20}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--sb);color:#fff;padding:12px 18px}
+header b{font-size:17px}header small{display:block;opacity:.7;font-size:12px}
+.app{display:flex;min-height:calc(100vh - 64px)}
+nav{width:200px;background:var(--card);border-right:1px solid var(--bd);padding:10px;flex:none}
+nav a{display:block;padding:10px 12px;border-radius:8px;color:var(--tx);text-decoration:none;margin-bottom:2px}
+nav a.on{background:var(--pri);color:#fff}
+main{flex:1;padding:18px;min-width:0;max-width:1100px}
+h2{margin:0 0 14px;font-size:20px}h3{margin:0 0 8px;font-size:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;border-left:5px solid var(--pri)}
+.kpi b{font-size:26px;display:block}.kpi span{color:var(--mu);font-size:13px}
+.f2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+label{font-size:13px;color:var(--mu);display:block}
+input,select,textarea{width:100%;padding:9px;border:1px solid var(--bd);border-radius:8px;background:var(--in);color:var(--tx);font:inherit}
+button{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
+button.p{background:var(--pri);border-color:var(--pri);color:#fff}button.d{color:var(--bad)}button:disabled{opacity:.5}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.seg button.pass.on{background:var(--ok);color:#fff}.seg button.fail.on{background:var(--bad);color:#fff}.seg button.na.on{background:var(--mu);color:#fff}
+table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px solid var(--bd);text-align:left;font-size:14px}
+.wrap{overflow-x:auto}tr.k{cursor:pointer}
+.tag{padding:2px 9px;border-radius:99px;font-size:12px;color:#fff;white-space:nowrap}.tag.ok{background:var(--ok)}.tag.bad{background:var(--bad)}.tag.wa{background:var(--wa)}.tag.mu{background:var(--mu)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>input{flex:1;min-width:140px}
+.imgs img{height:70px;border-radius:6px;margin:4px 4px 0 0;border:1px solid var(--bd)}
+.mu{color:var(--mu);font-size:13px}.defect{border-left:4px solid var(--bad);padding-left:10px;margin-top:8px}
+.demo{background:var(--wa);color:#fff;border-radius:6px;padding:1px 8px;font-size:12px}
+@media(max-width:800px){.app{display:block}nav{width:auto;display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--bd)}nav a{white-space:nowrap}main{padding:12px}}
+@media print{header,nav,.np{display:none!important}body{background:#fff;color:#000}.card{break-inside:avoid}}
+</style></head>
+<body>
+<header><b>ระบบตรวจสอบงาน Wiring ภายในตู้ ATS</b><small>Wiring Inspection System for ATS Cabinets · <span style="color:#4ade80">● ซิงค์แบบเรียลไทม์</span></small></header>
+<div class="app"><nav id="nav"></nav><main id="main">กำลังโหลด...</main></div>
+<input type="file" id="file" accept="image/*" hidden>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+// ===== ตั้งค่า Firebase: วางค่าจาก Firebase Console ตรงนี้ =====
+window.FIREBASE_CONFIG={apiKey:"AIzaSyDwvl_ddu8D1J6PMksgv8bzKe9OoQ3d_Eo",authDomain:"ats-wiring.firebaseapp.com",projectId:"ats-wiring",storageBucket:"ats-wiring.firebasestorage.app",messagingSenderId:"552340960250",appId:"1:552340960250:web:eb1d7aed8d7174afbaea43"};
+// ===============================================================
+</script>
+<script>
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const S={cats:[],items:[],insps:[],log:[],db:null,user:null,assets:null,uid:'',name:'',admin:false,ready:false,err:'',people:new Proxy({},{get:(_,k)=>k})};
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const by=(a,b)=>(a.order||0)-(b.order||0);
+const col=n=>S.db.collection(n);
+const today=()=>new Date().toISOString().slice(0,10);
+let pending=false,armed=null,target=null;
+const ST={pending:'รอดำเนินการ',doing:'กำลังแก้ไข',done:'แก้ไขแล้ว'};
+
+function sub(n,key,sf){col(n).onSnapshot(s=>{S[key]=s.docs.map(d=>({id:d.id,...d.data()})).sort(sf);sched()},e=>{S.err=e.message;sched()})}
+function sched(){const a=document.activeElement;if(a&&a.closest&&a.closest('main')&&a.matches('input,textarea,select')){pending=true}else render()}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!document.activeElement.matches('input,textarea,select')){pending=false;render()}},150));
+
+function shrink(f){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const k=Math.min(1,640/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.5))};im.onerror=no;im.src=u})}
+(async()=>{
+  await 0;const cfg=window.FIREBASE_CONFIG;
+  if(!cfg||cfg.apiKey==='YOUR_API_KEY'){$main.innerHTML='<div class="card"><b>ยังไม่ได้ตั้งค่า Firebase</b><br>เปิดไฟล์นี้ด้วย Notepad แล้ววางค่า FIREBASE_CONFIG ใกล้บรรทัดต้นของไฟล์</div>';return}
+  firebase.initializeApp(cfg);S.db=firebase.firestore();
+  S.assets={upload:async f=>({url:await shrink(f)})};
+  S.name=localStorage.getItem('ats_name')||'';
+  if(!S.name){$main.innerHTML='<div class="card"><h3>ใส่ชื่อของคุณ (ใช้บันทึกว่าใครเป็นผู้แก้ไข)</h3><input id="nm" placeholder="ชื่อ"><p><button class="p" id="nmb">เข้าใช้งาน</button></p></div>';
+    S.name=await new Promise(res=>{document.getElementById('nmb').onclick=()=>{const v=document.getElementById('nm').value.trim();if(v){localStorage.setItem('ats_name',v);res(v)}}})}
+  S.uid=S.name;S.admin=true;
+  sub('categories','cats',by);sub('items','items',by);sub('inspections','insps',(a,b)=>(b.created||0)-(a.created||0));sub('auditlog','log',(a,b)=>(b.at||0)-(a.at||0));
+  S.ready=true;render();
+})();
+addEventListener('hashchange',render);
+
+function stat(i){
+  const r=Object.values(i.results||{}),f=r.filter(x=>x.r==='fail'),open=f.filter(x=>(x.d||{}).st!=='done').length;
+  const o={f:f.length,open,p:r.filter(x=>x.r==='pass').length,n:r.filter(x=>x.r==='na').length,all:r.length};
+  if(i.status!=='done')return{...o,k:'prog',t:'กำลังตรวจสอบ',c:'wa'};
+  if(!f.length)return{...o,k:'pass',t:'ผ่าน',c:'ok'};
+  return open?{...o,k:'fail',t:'รอการแก้ไข',c:'bad'}:{...o,k:'fail',t:'ไม่ผ่าน (แก้ไขแล้ว)',c:'mu'};
+}
+const who=(u,t)=>u?`<span class="mu">โดย ${esc(S.people[u]||'ผู้ใช้')} · ${new Date(t||Date.now()).toLocaleString('th-TH')}</span>`:'';
+const tag=s=>`<span class="tag ${s.c}">${s.t}</span>`;
+const imgs=a=>(a&&a.length)?`<div class="imgs">${a.map(u=>`<img src="${esc(u)}" alt="">`).join('')}</div>`:'';
+function photoBtn(scope,id,it){return S.assets?`<button class="np" data-a="photo" data-s="${scope}" data-id="${id}" data-it="${it||''}">+ เพิ่มรูป</button>`:''}
+
+function render(){
+  const r=(location.hash.slice(1)||'dashboard'),[pg,...rest]=r.split('-'),id=rest.join('-');
+  const links=[['dashboard','Dashboard'],['new','เริ่มตรวจสอบ'],['history','ประวัติการตรวจสอบ'],['log','ประวัติการแก้ไข']];
+  links.push(['manage','จัดการหัวข้อ Checklist']);if(S.admin)links.push(['users','ผู้ใช้งาน']);
+  $nav.innerHTML=links.map(([k,l])=>`<a href="#${k}" class="${pg===k?'on':''}">${l}</a>`).join('');
+  if(!S.db)return $main.innerHTML='<div class="card">ไม่สามารถเชื่อมต่อฐานข้อมูลได้ กรุณาเปิดหน้านี้ผ่านบัญชีที่ลงชื่อเข้าใช้แล้ว</div>';
+  if(!S.ready)return;
+  const P={dashboard,new:newp,log:logp,inspect:insp,report,history:hist,manage,users:S.admin?users:dashboard}[pg]||dashboard;
+  $main.innerHTML=(S.err?`<div class="card">${esc(S.err)}</div>`:'')+P(id);
+  loadPeople();
+}
+const $nav=document.getElementById('nav'),$main=document.getElementById('main');
+
+function dashboard(){
+  const ss=S.insps.map(stat),c=k=>ss.filter(s=>s.k===k).length,openN=ss.filter(s=>s.open>0).length;
+  const d=[['ทั้งหมด',ss.length,'#1d4ed8'],['ผ่าน',c('pass'),'#15803d'],['ไม่ผ่าน',c('fail'),'#b91c1c'],['กำลังตรวจสอบ',c('prog'),'#b45309'],['รอการแก้ไข',openN,'#64748b']];
+  const mx=Math.max(1,...d.map(x=>x[1]));
+  const chart=`<svg viewBox="0 0 400 150" width="100%" role="img" aria-label="สรุปผล">${d.map((x,i)=>{const h=x[1]/mx*90;return `<rect x="${20+i*76}" y="${110-h}" width="50" height="${h}" rx="4" fill="${x[2]}"/><text x="${45+i*76}" y="${104-h}" text-anchor="middle" font-size="13" fill="currentColor">${x[1]}</text><text x="${45+i*76}" y="130" text-anchor="middle" font-size="11" fill="currentColor">${x[0]}</text>`}).join('')}</svg>`;
+  const rows=S.insps.slice(0,8).map(i=>`<tr class="k" data-a="open" data-id="${i.id}"><td>${esc(i.no)}</td><td>${esc(i.job)}</td><td>${esc(i.date)}</td><td>${esc(i.inspector)}</td><td>${tag(stat(i))}</td></tr>`).join('');
+  return `<h2>Dashboard</h2><div class="grid">${d.map(x=>`<div class="kpi" style="border-left-color:${x[2]}"><b>${x[1]}</b><span>${x[0]}</span></div>`).join('')}</div>
+  <div class="card"><h3>กราฟสรุปผลการตรวจสอบ</h3>${chart}</div>
+  <div class="card"><h3>รายการตรวจสอบล่าสุด</h3><div class="wrap"><table><tr><th>ตู้ ATS</th><th>Job No.</th><th>วันที่</th><th>ผู้ตรวจสอบ</th><th>สถานะ</th></tr>${rows||'<tr><td colspan=5 class="mu">ยังไม่มีข้อมูล</td></tr>'}</table></div></div>`;
+}
+
+function newp(){
+  const f=(k,l,v='',t='text')=>`<div><label>${l}</label><input type="${t}" id="n_${k}" value="${esc(v)}"></div>`;
+  return `<h2>เริ่มตรวจสอบงานใหม่ (New Inspection)</h2><div class="card"><div class="f2">
+  ${f('no','หมายเลขตู้ ATS (ATS Cabinet No.)')}${f('job','หมายเลขงาน (Job No.)')}${f('dwg','Drawing No. / Revision')}${f('cust','ชื่อลูกค้าหรือโครงการ')}
+  ${f('insp','ชื่อผู้ตรวจสอบ',S.name)}${f('date','วันที่ตรวจสอบ',today(),'date')}</div>
+  <label style="margin-top:10px">หมายเหตุเพิ่มเติม</label><textarea id="n_note" rows="3"></textarea>
+  <p><button class="p" data-a="start">เริ่มตรวจสอบ</button></p></div>`;
+}
+
+function insp(id){
+  const i=S.insps.find(x=>x.id===id);if(!i)return '<div class="card">ไม่พบรายการ</div>';
+  const ro=i.status==='done',s=stat(i),act=S.items.filter(x=>x.active!==false);
+  const body=S.cats.map(c=>{const its=act.filter(x=>x.cat===c.id);if(!its.length)return '';
+    return `<h3>${esc(c.name)}</h3>${its.map(it=>itemH(i,it,ro)).join('')}`}).join('');
+  return `<h2>Wiring Inspection Checklist</h2><div class="card"><b>${esc(i.no)}</b> · Job ${esc(i.job)} · ${esc(i.dwg)} · ${esc(i.cust)}<br><span class="mu">ผู้ตรวจสอบ ${esc(i.inspector)} · ${esc(i.date)} · บันทึกอัตโนมัติ · แก้ไขล่าสุด ${who(i.lastBy||i.uid,i.lastAt||i.created)}</span> ${tag(s)}</div>
+  ${body||`<div class="card">ยังไม่มีหัวข้อตรวจสอบที่เปิดใช้งาน${S.admin?' — เพิ่มได้ที่เมนู "จัดการหัวข้อ Checklist"':' — ติดต่อผู้ดูแลระบบ'}</div>`}
+  <p class="row">${ro?`<button data-a="reopen" data-id="${i.id}">เปิดแก้ไขอีกครั้ง</button>`:`<button class="p" data-a="finish" data-id="${i.id}">บันทึกและสรุปผล</button>`}<a href="#report-${i.id}">ดูรายงาน</a><a href="#manage">แก้ไขหัวข้อ Checklist</a><a href="#log-${i.id}">ประวัติการแก้ไข</a></p>`;
+}
+function itemH(i,it,ro){
+  const r=(i.results||{})[it.id]||{},d=r.d||{},dis=ro?'disabled':'';
+  const fld=(k,l,v)=>`<div><label>${l}</label><input data-c="${i.id}|${it.id}|d.${k}" value="${esc(v)}" ${dis}></div>`;
+  return `<div class="card"><b>${esc(it.text)}</b>${it.how?`<details><summary class="mu">วิธีตรวจสอบ</summary><p>${esc(it.how)}</p></details>`:''}${imgs(it.imgs)}
+  <div class="seg">${[['pass','Pass (ผ่าน)'],['fail','Fail (ไม่ผ่าน)'],['na','N/A (ไม่เกี่ยวข้อง)']].map(([k,l])=>`<button class="${k} ${r.r===k?'on':''}" data-a="res" data-id="${i.id}" data-it="${it.id}" data-v="${k}" ${dis}>${l}</button>`).join('')}</div>
+  <input placeholder="หมายเหตุ" data-c="${i.id}|${it.id}|note" value="${esc(r.note)}" ${dis}>${who(r.by,r.at)}${imgs(r.imgs)}${ro?'':photoBtn('r',i.id,it.id)}
+  ${r.r==='fail'?`<div class="defect"><b style="color:var(--bad)">บันทึกข้อผิดพลาด (Defect)</b><div class="f2">${fld('loc','ตำแหน่งที่พบปัญหา',d.loc)}${fld('desc','รายละเอียดข้อผิดพลาด',d.desc)}${fld('fix','วิธีการแก้ไข',d.fix)}${fld('owner','ผู้รับผิดชอบ',d.owner)}
+  <div><label>สถานะการแก้ไข</label><select data-c="${i.id}|${it.id}|d.st" ${dis}>${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${(d.st||'pending')===k?'selected':''}>${v}</option>`).join('')}</select></div></div>${imgs(d.imgs)}${ro?'':photoBtn('d',i.id,it.id)}</div>`:''}</div>`;
+}
+
+function report(id){
+  const i=S.insps.find(x=>x.id===id);if(!i)return '<div class="card">ไม่พบรายการ</div>';
+  const s=stat(i),fails=Object.entries(i.results||{}).filter(([,x])=>x.r==='fail');
+  return `<h2>รายงานผลการตรวจสอบ (Inspection Report)</h2>
+  <p class="np"><button class="p" data-a="back" data-id="${i.id}">กลับไปที่ Checklist</button> <a href="#log-${i.id}">ประวัติการแก้ไขใบงานนี้</a> <button onclick="window.print()">พิมพ์ / บันทึก PDF</button></p>
+  <div class="card"><div class="f2"><div>ตู้ ATS: <b>${esc(i.no)}</b></div><div>Job No.: ${esc(i.job)}</div><div>Drawing/Rev: ${esc(i.dwg)}</div><div>ลูกค้า/โครงการ: ${esc(i.cust)}</div><div>ผู้ตรวจสอบ: ${esc(i.inspector)}</div><div>วันที่: ${esc(i.date)}</div></div>${i.note?`<p>หมายเหตุ: ${esc(i.note)}</p>`:''}<p>สถานะ: ${tag(s)} แก้ไขล่าสุด ${who(i.lastBy||i.uid,i.lastAt||i.created)}</p></div>
+  <div class="grid"><div class="kpi"><b>${s.all}</b><span>รายการทั้งหมด</span></div><div class="kpi"><b>${s.p}</b><span>Pass</span></div><div class="kpi"><b>${s.f}</b><span>Fail</span></div><div class="kpi"><b>${s.n}</b><span>N/A</span></div></div>
+  <div class="card"><h3>รายการที่ไม่ผ่าน</h3>${fails.map(([k,x])=>{const d=x.d||{};return `<div class="defect"><b>${esc(x.c)} › ${esc(x.t)}</b> ${who(x.by,x.at)}<br>ตำแหน่ง: ${esc(d.loc)} · ปัญหา: ${esc(d.desc)}<br>วิธีแก้ไข: ${esc(d.fix)} · ผู้รับผิดชอบ: ${esc(d.owner)}${x.note?`<br>หมายเหตุ: ${esc(x.note)}`:''}${imgs([...(x.imgs||[]),...(d.imgs||[])])}
+  <div class="np"><label>สถานะการแก้ไข</label><select data-c="${i.id}|${k}|d.st">${Object.entries(ST).map(([v,l])=>`<option value="${v}" ${(d.st||'pending')===v?'selected':''}>${l}</option>`).join('')}</select></div><div class="mu" style="display:none">${ST[d.st||'pending']}</div></div>`}).join('')||'<span class="mu">ไม่มีรายการที่ไม่ผ่าน</span>'}</div>`;
+}
+
+let H={q:'',from:'',to:'',st:'',lq:''};
+function hist(){
+  const q=H.q.toLowerCase();
+  const l=S.insps.filter(i=>(!q||[i.no,i.job,i.dwg,i.inspector].some(v=>String(v||'').toLowerCase().includes(q)))&&(!H.from||i.date>=H.from)&&(!H.to||i.date<=H.to)&&(!H.st||stat(i).k===H.st));
+  return `<h2>ประวัติการตรวจสอบ (Inspection History)</h2><div class="card"><div class="f2">
+  <div><label>ค้นหา: ตู้ ATS / Job No. / Drawing No. / ผู้ตรวจสอบ</label><input data-h="q" value="${esc(H.q)}"></div>
+  <div><label>ตั้งแต่วันที่</label><input type="date" data-h="from" value="${H.from}"></div><div><label>ถึงวันที่</label><input type="date" data-h="to" value="${H.to}"></div>
+  <div><label>สถานะ</label><select data-h="st">${[['','ทั้งหมด'],['prog','กำลังตรวจสอบ'],['pass','ผ่าน'],['fail','ไม่ผ่าน']].map(([k,v])=>`<option value="${k}" ${H.st===k?'selected':''}>${v}</option>`).join('')}</select></div></div></div>
+  <div class="card wrap"><table><tr><th>ตู้ ATS</th><th>Job No.</th><th>Drawing</th><th>วันที่</th><th>ผู้ตรวจสอบ</th><th>สถานะ</th></tr>${l.map(i=>`<tr class="k" data-a="open" data-id="${i.id}"><td>${esc(i.no)}</td><td>${esc(i.job)}</td><td>${esc(i.dwg)}</td><td>${esc(i.date)}</td><td>${esc(i.inspector)}</td><td>${tag(stat(i))}</td></tr>`).join('')||'<tr><td colspan=6 class="mu">ไม่พบข้อมูล</td></tr>'}</table></div>`;
+}
+
+function manage(){
+  const dis=(a,i)=>`<button data-a="mv" data-t="${a}" data-id="${i.id}" data-d="-1">↑</button><button data-a="mv" data-t="${a}" data-id="${i.id}" data-d="1">↓</button>`;
+  const cats=S.cats.map(c=>`<div class="card"><div class="row"><input data-m="categories|${c.id}|name" value="${esc(c.name)}">${dis('categories',c)}<button class="d" data-a="del" data-t="categories" data-id="${c.id}">ลบ</button></div>
+  ${S.items.filter(x=>x.cat===c.id).map(it=>`<div class="card" style="background:var(--bg)"><div class="row"><input data-m="items|${it.id}|text" value="${esc(it.text)}">${dis('items',it)}<label class="row"><input type="checkbox" style="width:auto" data-m="items|${it.id}|active" ${it.active!==false?'checked':''}>เปิดใช้งาน</label><button class="d" data-a="del" data-t="items" data-id="${it.id}">ลบ</button></div>
+  <textarea rows="2" placeholder="รายละเอียด / วิธีการตรวจสอบ" data-m="items|${it.id}|how">${esc(it.how)}</textarea>${imgs(it.imgs)}${photoBtn('it',it.id)}<div>${who(it.by,it.at)}</div></div>`).join('')}
+  <button data-a="additem" data-id="${c.id}">+ เพิ่มหัวข้อตรวจสอบ</button></div>`).join('');
+  return `<h2>จัดการหัวข้อการตรวจสอบ (Checklist Management)</h2><p class="mu">ยังไม่มีหัวข้อจริงจากพนักงาน — เพิ่มหมวดหมู่และหัวข้อได้เองโดยไม่ต้องแก้โครงสร้างระบบ</p>
+  <p class="row"><button class="p" data-a="addcat">+ เพิ่มหมวดหมู่</button>${S.cats.length?'':'<button data-a="demo">สร้างโครงตัวอย่าง (Demo)</button>'}</p>${cats}`;
+}
+
+function users(){
+  const ids=[...new Set(S.insps.map(i=>i.uid).filter(Boolean))];
+  return `<h2>ผู้ใช้งาน (User Management)</h2><div class="card"><p><b>Administrator</b> = เจ้าของ/ผู้มีสิทธิ์แก้ไข artifact นี้ (จัดการหัวข้อ ผู้ใช้ ข้อมูลระบบ ดูทุกอย่าง)<br><b>Inspector</b> = ผู้ที่ได้รับเชิญให้เข้าใช้งาน (ตรวจสอบ บันทึกผล บันทึกข้อผิดพลาด ดูประวัติ)<br>ระบบทดลองนี้ระบุตัวตนด้วยชื่อที่กรอกตอนเข้าใช้งาน ไม่มีรหัสผ่าน และทุกคนมีสิทธิ์เท่ากัน</p></div>
+  <div class="card"><h3>ผู้ที่เคยสร้างรายการตรวจสอบ</h3>${ids.map(u=>{const n=S.insps.filter(i=>i.uid===u).length;return `<div>${esc(S.people[u]||'ผู้ใช้')} · ${n} รายการ</div>`}).join('')||'<span class="mu">ยังไม่มี</span>'}</div>`;
+}
+async function loadPeople(){return;const ids=[...new Set([...S.insps.flatMap(i=>[i.uid,i.lastBy,...Object.values(i.results||{}).map(x=>x.by)]),...S.items.map(x=>x.by),...S.cats.map(x=>x.by),...S.log.map(x=>x.by)].filter(Boolean))];if(!ids.length)return;try{const p=await S.user.profiles(ids);let ch=false;ids.forEach(u=>{const n=(p[u]||{}).name||'';if(n&&S.people[u]!==n){S.people[u]=n;ch=true}});if(ch)render()}catch(e){}}
+
+const FN={r:'ผลตรวจ',note:'หมายเหตุ','d.loc':'ตำแหน่งที่พบ','d.desc':'รายละเอียดข้อผิดพลาด','d.fix':'วิธีแก้ไข','d.owner':'ผู้รับผิดชอบ','d.st':'สถานะการแก้ไข',imgs:'รูปภาพ','d.imgs':'รูปภาพข้อผิดพลาด',text:'ชื่อหัวข้อ',name:'ชื่อหมวด',how:'วิธีตรวจ',active:'เปิดใช้งาน'};
+const RV={pass:'Pass',fail:'Fail',na:'N/A'};
+const dv=(k,v)=>Array.isArray(v)?v.length+' รูป':k==='r'?(RV[v]||v||''):k==='d.st'?(ST[v||'pending']||v):typeof v==='boolean'?(v?'เปิด':'ปิด'):(v??'');
+function logw(kind,ref,ctx,label,o,n){try{col('auditlog').doc(nid()).set({kind,ref:ref||'',ctx:ctx||'',label:label||'',old:String(o??''),nw:String(n??''),by:S.uid,at:Date.now()})}catch(e){}}
+const logi=(id,l)=>{const i=S.insps.find(x=>x.id===id)||{};logw('inspection',id,`${i.no} / ${i.job}`,l,'','')};
+function logRes(i,nr,cur,patch){const ctx=`${i.no} / ${i.job}`,lab=`${nr.c} › ${nr.t}`;const ch=(k,o,n)=>{if(JSON.stringify(o)!==JSON.stringify(n))logw('result',i.id,ctx,lab+' · '+FN[k],dv(k,o),dv(k,n))};for(const k in patch){if(k==='d'){for(const s in patch.d)ch('d.'+s,(cur.d||{})[s],patch.d[s])}else ch(k,cur[k],patch[k])}}
+function logp(id){const q=H.lq.toLowerCase();const l=S.log.filter(x=>(!id||x.ref===id)&&(!q||[x.ctx,x.label,x.old,x.nw,S.people[x.by]].some(v=>String(v||'').toLowerCase().includes(q)))).slice(0,300);
+return `<h2>ประวัติการแก้ไข (Audit Log)${id?' · เฉพาะใบงานนี้':''}</h2><div class="card"><label>ค้นหา: ผู้แก้ไข / ตู้ / รายการ / ค่า</label><input data-h="lq" value="${esc(H.lq)}">${id?'<p><a href="#log">ดูทั้งหมด</a></p>':''}</div><div class="card wrap"><table><tr><th>วันเวลา</th><th>ผู้แก้ไข</th><th>งาน</th><th>รายการ</th><th>ก่อน</th><th>หลัง</th></tr>${l.map(x=>`<tr><td>${new Date(x.at).toLocaleString('th-TH')}</td><td>${esc(S.people[x.by]||'ผู้ใช้')}</td><td>${esc(x.ctx)}</td><td>${esc(x.label)}</td><td>${esc(x.old)}</td><td>${esc(x.nw)}</td></tr>`).join('')||'<tr><td colspan=6 class="mu">ยังไม่มีประวัติ</td></tr>'}</table></div>`}
+async function setRes(iid,itid,patch){
+  const i=S.insps.find(x=>x.id===iid),it=S.items.find(x=>x.id===itid),cur=(i.results||{})[itid]||{},cat=it&&S.cats.find(c=>c.id===it.cat);
+  const nr={t:cur.t||(it?it.text:''),how:cur.how||(it?it.how||'':''),c:cur.c||(cat?cat.name:''),...cur,...patch,by:S.uid,at:Date.now()};
+  logRes(i,nr,cur,patch);i.results={...(i.results||{}),[itid]:nr};await col('inspections').doc(iid).update({results:i.results,lastBy:S.uid,lastAt:Date.now()});i.lastBy=S.uid;i.lastAt=Date.now();
+}
+async function swap(t,id,dir){
+  const l=(t==='items'?S.items.filter(x=>x.cat===(S.items.find(y=>y.id===id)||{}).cat):S.cats),k=l.findIndex(x=>x.id===id),o=l[k+dir];if(!o)return;
+  const a=l[k],ao=a.order,bo=o.order;await col(t).doc(a.id).update({order:bo});await col(t).doc(o.id).update({order:ao});
+}
+
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id;
+  if(a==='open'){const i=S.insps.find(x=>x.id===id);location.hash=(i.status==='done'?'report-':'inspect-')+id}
+  else if(a==='back')location.hash='inspect-'+id;
+  else if(a==='start'){const g=k=>document.getElementById('n_'+k).value.trim();if(!g('no')||!g('job')){alert;b.textContent='กรุณากรอกหมายเลขตู้และ Job No.';return}
+    const n=nid();logw('inspection',n,g('no')+' / '+g('job'),'สร้างใบตรวจสอบ','','');await col('inspections').doc(n).set({no:g('no'),job:g('job'),dwg:g('dwg'),cust:g('cust'),inspector:g('insp'),date:g('date'),note:g('note'),status:'prog',uid:S.uid,created:Date.now(),results:{}});location.hash='inspect-'+n}
+  else if(a==='res'){const cur=((S.insps.find(x=>x.id===id).results||{})[b.dataset.it]||{});await setRes(id,b.dataset.it,{r:b.dataset.v,...(b.dataset.v==='fail'&&!cur.d?{d:{st:'pending'}}:{})})}
+  else if(a==='finish'){logi(id,'บันทึกและสรุปผล');await col('inspections').doc(id).update({status:'done',lastBy:S.uid,lastAt:Date.now()});location.hash='report-'+id}
+  else if(a==='reopen'){logi(id,'เปิดแก้ไขอีกครั้ง');await col('inspections').doc(id).update({status:'prog'})}
+  else if(a==='photo'){target={s:b.dataset.s,id,it:b.dataset.it};document.getElementById('file').click()}
+  else if(a==='addcat')logw('checklist','','Checklist','เพิ่มหมวดหมู่','','');if(a==='addcat')await col('categories').doc(nid()).set({name:'หมวดการตรวจสอบใหม่',order:Date.now(),by:S.uid,at:Date.now()});
+  else if(a==='additem')logw('checklist','','Checklist','เพิ่มหัวข้อตรวจสอบ','','');if(a==='additem')await col('items').doc(nid()).set({cat:id,text:'รายการตรวจสอบใหม่',how:'',imgs:[],active:true,order:Date.now(),by:S.uid,at:Date.now()});
+  else if(a==='mv')swap(b.dataset.t,id,+b.dataset.d);
+  else if(a==='del'){const key=b.dataset.t+id;if(armed!==key){armed=key;b.textContent='ยืนยันลบ?';setTimeout(()=>{if(armed===key){armed=null;b.textContent='ลบ'}},3000);return}armed=null;
+    {const ob=(b.dataset.t==='items'?S.items:S.cats).find(x=>x.id===id)||{};logw('checklist','','Checklist','ลบ'+(b.dataset.t==='items'?'หัวข้อ':'หมวด'),ob.text||ob.name||'','')}if(b.dataset.t==='categories')for(const it of S.items.filter(x=>x.cat===id))await col('items').doc(it.id).delete();await col(b.dataset.t).doc(id).delete()}
+  else if(a==='demo'){for(let n=1;n<=3;n++){const c=nid();await col('categories').doc(c).set({name:`หมวดการตรวจสอบที่ ${n} (Demo)`,order:Date.now()+n});
+    for(let m=1;m<=2;m++)await col('items').doc(nid()).set({cat:c,text:`รายการตัวอย่าง ${n}.${m} (Demo)`,how:'คำอธิบายวิธีตรวจสอบ (Demo)',imgs:[],active:true,order:Date.now()+n*10+m})}}
+});
+document.getElementById('file').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f||!target||!S.assets)return;
+  try{const r=await S.assets.upload(f),t=target;
+    if(t.s==='it'){const it=S.items.find(x=>x.id===t.id);await col('items').doc(t.id).update({imgs:[...(it.imgs||[]),r.url]})}
+    else{const cur=((S.insps.find(x=>x.id===t.id).results||{})[t.it]||{});
+      if(t.s==='r')await setRes(t.id,t.it,{imgs:[...(cur.imgs||[]),r.url]});else await setRes(t.id,t.it,{d:{...(cur.d||{}),imgs:[...((cur.d||{}).imgs||[]),r.url]}})}
+  }catch(err){S.err='อัปโหลดรูปไม่สำเร็จ: '+(err.message||err.code);render()}
+});
+document.addEventListener('change',async e=>{
+  const t=e.target;
+  if(t.dataset.h){H[t.dataset.h]=t.value;render();return}
+  if(t.dataset.c){const [iid,itid,k]=t.dataset.c.split('|');
+    if(k.startsWith('d.')){const cur=((S.insps.find(x=>x.id===iid).results||{})[itid]||{});await setRes(iid,itid,{d:{...(cur.d||{}),[k.slice(2)]:t.value}})}
+    else await setRes(iid,itid,{[k]:t.value})}
+  else if(t.dataset.m){const [c,id,k]=t.dataset.m.split('|');const nv=t.type==='checkbox'?t.checked:t.value,ob=((c==='items'?S.items:S.cats).find(x=>x.id===id)||{});logw('checklist','','Checklist',(ob.text||ob.name||'')+' · '+FN[k],dv(k,ob[k]),dv(k,nv));await col(c).doc(id).update({[k]:t.type==='checkbox'?t.checked:t.value,by:S.uid,at:Date.now()})}
+});
+document.addEventListener('input',e=>{if(e.target.dataset.h==='q'){H.q=e.target.value;const p=e.target.selectionStart;render();const n=document.querySelector('[data-h=q]');n.focus();n.setSelectionRange(p,p)}});
+</script></body></html>
