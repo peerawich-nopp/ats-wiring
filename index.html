@@ -57,12 +57,72 @@ const by=(a,b)=>(a.order||0)-(b.order||0);
 const col=n=>S.db.collection(n);
 const today=()=>new Date().toISOString().slice(0,10);
 let pending=false,armed=null,target=null;
-const ST={pending:'รอดำเนินการ',doing:'กำลังแก้ไข',done:'แก้ไขแล้ว'};
+const ST={pending:'รอดำเนินการ',doing:'กำลังแก้ไข',done:'แก้ไขแล้ว (Clear)'};
 
 function sub(n,key,sf){col(n).onSnapshot(s=>{S[key]=s.docs.map(d=>({id:d.id,...d.data()})).sort(sf);sched()},e=>{S.err=e.message;sched()})}
 function sched(){const a=document.activeElement;if(a&&a.closest&&a.closest('main')&&a.matches('input,textarea,select')){pending=true}else render()}
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!document.activeElement.matches('input,textarea,select')){pending=false;render()}},150));
 
+const FORM=[
+["การตรวจสอบการประกอบตู้ MDB / Panel & Box",[
+"ขนาดความหนาของ เสา, คาน, ฝา, partition ถูกต้องตามที่ระบุ / Thickness of part, Pole, Shaft, Cover, Panel, Partition correct to drawing",
+"การประกอบเฟรม ขนาดโครงตู้ถูกต้องตามแบบและข้อกำหนด / Fram and Dimension follow to drawing and an agreement",
+"ขนาดของโมดูลถูกต้องตามแบบ (drawing) และข้อกำหนด / Size of each drawer correct to drawing and an agreement",
+"การทำงานทางกลไกของประตู, ฝาตู้, บานพับ, ฝาหลัง, ฝาข้างและฝาหน้า / Mechanic part operation, Cover, Door, Rear Panel, Hinge",
+"รูปแบบสำหรับการล็อกฝาตู้และการเปิด - ปิดฝาตู้ได้สนิท / Form Locking",
+"สีของตู้, ฝาตู้ มีรอยขูดขีด เสียรูปหรือไม่ / Referance color, Painting, No scrat",
+"ระดับการป้องกัน / IP.(Index Protection)",
+"ความเรียบร้อยของการประกอบโครงตู้ และอุปกรณ์ครบถ้วน / Already and complete frame, Plate, Equipment installation"]],
+["การตรวจสอบการติดตั้งอุปกรณ์ไฟฟ้าตู้ MDB / Panel & Box",[
+"เซอร์กิตเบรคเกอร์ ขนาด ,รุ่น ,พิกัด / Mian Circuit Breaker ,ACB,Type,Rated",
+"รีเลย์คอนโทรล (Relay / Control Device)",
+"อุปกรณ์ป้องกันเฟส (Phase Protection Relay / Voltage Relay)",
+"อุปกรณ์เครื่องวัดทางไฟฟ้า / CT, PT / Instrument and Measurement Device with CT , PT",
+"ชุดคาปาซิเตอร์และ อุปกรณ์ควบคุม (Cap Bank and Control Unit ( PFC))",
+"ชุดพัดลมระบายความร้อน,ดูดเข้า,ดูดออกและชุดควบคุม / Fan of correct operated",
+"หลอดไฟแสดงผล (Type of Lamp / Indicator Lamp)",
+"สวิทซ์ ปุ่มกด (Push button switch)",
+"ฟิวส์ คอนโทรล (Fuse) / HRC ฟิวส์/ลูกฟิวส์",
+"เครื่องตัดต่อวงจรโดยสนามแม่เหล็ก (Magnetic Contactor)",
+"การเข้าสาย Neutral CT."]],
+["การตรวจสอบการติดตั้งสายระบบกำลังและสายควบคุม",[
+"คุณสมบัติของสาย / ขนาดสายไฟเพาเวอร์ ชนิดของสาย / Cable characteristic / Conductor size of control and type",
+"สีของสายไฟ (อุปกรณ์เครื่องวัด / วงจรคอนโทรล) / Color of conductor",
+"ตรวจสอบการย้ำปลอกหุ้มสาย/การใส่หางปลาทุกจุดของสาย Control และสาย Power / Crimping Power & Control",
+"การทำเครื่องหมายของตัวนำไฟฟ้า / การใส่ปลอกหุ้มสายบอกรหัสสีของสาย / Marking conductors / Code color on conductors",
+"ขนาดของสาย Metering / Conductor size of Metering and type",
+"การตัดสายและการรัดสาย / Conductor size of Metering and type",
+"การปอกสายตัวนำไฟฟ้าเข้าอุปกรณ์ไฟฟ้า / Stripping cable conductors to electrical equipment.",
+"การขันน็อต สกรู บริเวณจุดต่อสายเข้าอุปกรณ์ไฟฟ้า / Tightening of bolts, screws and plugs into the electrical components."]],
+["การตรวจสอบการประกอบบัสบาร์",[
+"ขนาดของบัสบาร์ถูกต้องตามแบบและข้อกำหนด / Main busbar cross section",
+"การประกอบบัสบาร์ถูกต้องตามข้อกำหนด ตามแบบ / Busbar assembly , following by drawing",
+"หน้าสัมผัสและจุดต่อของบัสบาร์ / Coating contacted busbar",
+"ความถูกต้องของ สีบัสบาร์ / ฮีทซิ้ง / Color of bus bar and Heat sink",
+"ชนิดและขนาดของสกรูและน๊อต / จำนวนรูรับสาย / Type and size of bolt, Screw",
+"การขันน๊อต สกรู และการมาร์คสีหลังการขันน๊อต / Mark the bolts when tightened to the specification torque",
+"การต่อสายกราวด์ที่บัสบาร์กราวด์ / สายกราวด์บริเวณฝาตู้กับโครงตู้ / Ground bus connection (PE/PEN Busbar)",
+"ระยะห่างระหว่างตัวนำกับโครงตู้ และตัวนำกับตัวนำ / Clearance (Between live part and Frame)",
+"ระยะห่างระหว่างฐานยึดบัสบาร์ (Support) และจำนวน (Support)"]],
+["วิธีการตรวจสอบฟังก์ชั่นการทำงาน (Final Inspection Test)",[
+"การตรวจสอบสภาพทั่วไป General Visual Check",
+"การตรวจสอบการทำงานทางกลของอุปกรณ์ Mechanical Operation Test",
+"การตรวจสอบการทำงานของวงจรควบคุม และอุปกรณ์ประกอบ Control Wiring",
+"Function Operation Test: ความถูกต้องในการทำงานของชุดวัด Metering Operation",
+"Function Operation Test: Phase Protection Operation",
+"Function Operation Test: Power Factor Control Operation (Auto mode, manual, ค่า C/K)",
+"Function Operation Test: Auto transfer: ATS Operation",
+"Function Operation Test: Motor Control Function Operation (Function Units Devices / Drive Control)"]]];
+const TECH=[['pr','Project name'],['pn','Panel name'],['pt','Panel type'],['vo','Rated voltage'],['di','Dimension'],['ra','Rated current'],['ic','Rated (Icw)'],['sn','Panel serial no'],['pf','Partition form'],['ip','Degree of protection'],['cl','Column'],['co','Colour']];
+const techH=i=>TECH.filter(([k])=>(i.tech||{})[k]).map(([k,l])=>l+': '+esc(i.tech[k])).join(' · ');
+const CIR=['L1 - L2','L1 - L3','L2 - L3','L1 - N+G','L2 - N+G','L3 - N+G'];
+function measH(i,ro){const m=i.meas||{},d=ro?'disabled':'',inp=(k,p)=>`<input style="min-width:70px" data-ms="${k}" value="${esc(m[k])}" placeholder="${p||''}" ${d}>`;
+ const th=CIR.map(c=>`<th>${c}</th>`).join('');
+ return `<div class="card"><h3>5. Verification of insulation resistance test (1000 Vdc)</h3><div class="wrap"><table><tr><th>Circuit tested</th>${th}</tr><tr><td>Applied voltage (DC)</td>${CIR.map(()=>'<td>1000</td>').join('')}</tr><tr><td>Insulation Resistance (Ω)</td>${CIR.map((c,k)=>`<td>${inp('ir'+k,'Ω')}</td>`).join('')}</tr></table></div>
+ <p>Instrument: Insulation Tester · ID No.: ${inp('irid')}</p>
+ <h3>6. Dielectric properties (2200 Vac, 1 วินาที)</h3><div class="wrap"><table><tr><th>Circuit tested</th>${th}</tr><tr><td>Applied voltage (AC)</td>${CIR.map(()=>'<td>2200 V</td>').join('')}</tr><tr><td>Result</td>${CIR.map((c,k)=>`<td>${inp('dl'+k)}</td>`).join('')}</tr></table></div>
+ <p>Instrument: AC Withstanding Voltage Tester · ID No.: ${inp('dlid')}</p>
+ <h3>ส่วนของการอนุมัติ</h3><div class="f2"><div><label>ช่าง QC</label>${inp('qc')}</div><div><label>ผู้จัดการแผนควบคุมคุณภาพ</label>${inp('qm')}</div></div></div>`}
 function shrink(f){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const k=Math.min(1,640/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.5))};im.onerror=no;im.src=u})}
 (async()=>{
   await 0;const cfg=window.FIREBASE_CONFIG;
@@ -118,7 +178,7 @@ function dashboard(){
 function newp(){
   const f=(k,l,v='',t='text')=>`<div><label>${l}</label><input type="${t}" id="n_${k}" value="${esc(v)}"></div>`;
   return `<h2>เริ่มตรวจสอบงานใหม่ (New Inspection)</h2><div class="card"><div class="f2">
-  ${f('no','หมายเลขตู้ ATS (ATS Cabinet No.)')}${f('job','หมายเลขงาน (Job No.)')}${f('dwg','Drawing No. / Revision')}${f('cust','ชื่อลูกค้าหรือโครงการ')}
+  ${f('no','ชื่อตู้ (Cubicle name / ATS Cabinet No.)')}${f('job','หมายเลขงาน (Job No.)')}${f('dwg','Drawing No. / Revision')}${f('cust','ชื่อลูกค้า (Customer name)')}${TECH.map(([k,l])=>f('t_'+k,l)).join('')}
   ${f('insp','ชื่อผู้ตรวจสอบ',S.name)}${f('date','วันที่ตรวจสอบ',today(),'date')}</div>
   <label style="margin-top:10px">หมายเหตุเพิ่มเติม</label><textarea id="n_note" rows="3"></textarea>
   <p><button class="p" data-a="start">เริ่มตรวจสอบ</button></p></div>`;
@@ -129,15 +189,15 @@ function insp(id){
   const ro=i.status==='done',s=stat(i),act=S.items.filter(x=>x.active!==false);
   const body=S.cats.map(c=>{const its=act.filter(x=>x.cat===c.id);if(!its.length)return '';
     return `<h3>${esc(c.name)}</h3>${its.map(it=>itemH(i,it,ro)).join('')}`}).join('');
-  return `<h2>Wiring Inspection Checklist</h2><div class="card"><b>${esc(i.no)}</b> · Job ${esc(i.job)} · ${esc(i.dwg)} · ${esc(i.cust)}<br><span class="mu">ผู้ตรวจสอบ ${esc(i.inspector)} · ${esc(i.date)} · บันทึกอัตโนมัติ · แก้ไขล่าสุด ${who(i.lastBy||i.uid,i.lastAt||i.created)}</span> ${tag(s)}</div>
+  return `<h2>Wiring Inspection Checklist</h2><div class="card"><b>${esc(i.no)}</b> · Job ${esc(i.job)} · ${esc(i.dwg)} · ${esc(i.cust)}<br><br><span class="mu">${techH(i)}</span><br><span class="mu">ผู้ตรวจสอบ ${esc(i.inspector)} · ${esc(i.date)} · บันทึกอัตโนมัติ · แก้ไขล่าสุด ${who(i.lastBy||i.uid,i.lastAt||i.created)}</span> ${tag(s)}</div>
   ${body||`<div class="card">ยังไม่มีหัวข้อตรวจสอบที่เปิดใช้งาน${S.admin?' — เพิ่มได้ที่เมนู "จัดการหัวข้อ Checklist"':' — ติดต่อผู้ดูแลระบบ'}</div>`}
-  <p class="row">${ro?`<button data-a="reopen" data-id="${i.id}">เปิดแก้ไขอีกครั้ง</button>`:`<button class="p" data-a="finish" data-id="${i.id}">บันทึกและสรุปผล</button>`}<a href="#report-${i.id}">ดูรายงาน</a>${S.admin?'<a href="#manage">แก้ไขหัวข้อ Checklist</a>':''}<a href="#log-${i.id}">ประวัติการแก้ไข</a></p>`;
+  ${measH(i,ro)}<p class="row">${ro?`<button data-a="reopen" data-id="${i.id}">เปิดแก้ไขอีกครั้ง</button>`:`<button class="p" data-a="finish" data-id="${i.id}">บันทึกและสรุปผล</button>`}<a href="#report-${i.id}">ดูรายงาน</a>${S.admin?'<a href="#manage">แก้ไขหัวข้อ Checklist</a>':''}<a href="#log-${i.id}">ประวัติการแก้ไข</a></p>`;
 }
 function itemH(i,it,ro){
   const r=(i.results||{})[it.id]||{},d=r.d||{},dis=ro?'disabled':'';
   const fld=(k,l,v)=>`<div><label>${l}</label><input data-c="${i.id}|${it.id}|d.${k}" value="${esc(v)}" ${dis}></div>`;
   return `<div class="card"><b>${esc(it.text)}</b>${it.how?`<details><summary class="mu">วิธีตรวจสอบ</summary><p>${esc(it.how)}</p></details>`:''}${imgs(it.imgs)}
-  <div class="seg">${[['pass','Pass (ผ่าน)'],['fail','Fail (ไม่ผ่าน)'],['na','N/A (ไม่เกี่ยวข้อง)']].map(([k,l])=>`<button class="${k} ${r.r===k?'on':''}" data-a="res" data-id="${i.id}" data-it="${it.id}" data-v="${k}" ${dis}>${l}</button>`).join('')}</div>
+  <div class="seg">${[['pass','Pass (ผ่าน)'],['fail','N/C (ไม่ผ่าน)'],['na','N/A (ไม่เกี่ยวข้อง)']].map(([k,l])=>`<button class="${k} ${r.r===k?'on':''}" data-a="res" data-id="${i.id}" data-it="${it.id}" data-v="${k}" ${dis}>${l}</button>`).join('')}</div>
   <input placeholder="หมายเหตุ" data-c="${i.id}|${it.id}|note" value="${esc(r.note)}" ${dis}>${who(r.by,r.at)}${imgs(r.imgs)}${ro?'':photoBtn('r',i.id,it.id)}
   ${r.r==='fail'?`<div class="defect"><b style="color:var(--bad)">บันทึกข้อผิดพลาด (Defect)</b><div class="f2">${fld('loc','ตำแหน่งที่พบปัญหา',d.loc)}${fld('desc','รายละเอียดข้อผิดพลาด',d.desc)}${fld('fix','วิธีการแก้ไข',d.fix)}${fld('owner','ผู้รับผิดชอบ',d.owner)}
   <div><label>สถานะการแก้ไข</label><select data-c="${i.id}|${it.id}|d.st" ${dis}>${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${(d.st||'pending')===k?'selected':''}>${v}</option>`).join('')}</select></div></div>${imgs(d.imgs)}${ro?'':photoBtn('d',i.id,it.id)}</div>`:''}</div>`;
@@ -148,10 +208,10 @@ function report(id){
   const s=stat(i),fails=Object.entries(i.results||{}).filter(([,x])=>x.r==='fail');
   return `<h2>รายงานผลการตรวจสอบ (Inspection Report)</h2>
   <p class="np"><button class="p" data-a="back" data-id="${i.id}">กลับไปที่ Checklist</button> <a href="#log-${i.id}">ประวัติการแก้ไขใบงานนี้</a> <button onclick="window.print()">พิมพ์ / บันทึก PDF</button>${S.admin?` <button class="d" data-a="delinsp" data-id="${i.id}">ลบใบตรวจสอบนี้</button>`:''}</p>
-  <div class="card"><div class="f2"><div>ตู้ ATS: <b>${esc(i.no)}</b></div><div>Job No.: ${esc(i.job)}</div><div>Drawing/Rev: ${esc(i.dwg)}</div><div>ลูกค้า/โครงการ: ${esc(i.cust)}</div><div>ผู้ตรวจสอบ: ${esc(i.inspector)}</div><div>วันที่: ${esc(i.date)}</div></div>${i.note?`<p>หมายเหตุ: ${esc(i.note)}</p>`:''}<p>สถานะ: ${tag(s)} แก้ไขล่าสุด ${who(i.lastBy||i.uid,i.lastAt||i.created)}</p></div>
-  <div class="grid"><div class="kpi"><b>${s.all}</b><span>รายการทั้งหมด</span></div><div class="kpi"><b>${s.p}</b><span>Pass</span></div><div class="kpi"><b>${s.f}</b><span>Fail</span></div><div class="kpi"><b>${s.n}</b><span>N/A</span></div></div>
+  <div class="card"><div class="f2"><div>ตู้ ATS: <b>${esc(i.no)}</b></div><div>Job No.: ${esc(i.job)}</div><div>Drawing/Rev: ${esc(i.dwg)}</div><div>ลูกค้า/โครงการ: ${esc(i.cust)}</div><div>ผู้ตรวจสอบ: ${esc(i.inspector)}</div><div>วันที่: ${esc(i.date)}</div></div>${i.note?`<p>หมายเหตุ: ${esc(i.note)}</p>`:''}<p class="mu">${techH(i)}</p><p>สถานะ: ${tag(s)} แก้ไขล่าสุด ${who(i.lastBy||i.uid,i.lastAt||i.created)}</p></div>
+  <div class="grid"><div class="kpi"><b>${s.all}</b><span>รายการทั้งหมด</span></div><div class="kpi"><b>${s.p}</b><span>Pass</span></div><div class="kpi"><b>${s.f}</b><span>N/C</span></div><div class="kpi"><b>${s.n}</b><span>N/A</span></div></div>
   <div class="card"><h3>รายการที่ไม่ผ่าน</h3>${fails.map(([k,x])=>{const d=x.d||{};return `<div class="defect"><b>${esc(x.c)} › ${esc(x.t)}</b> ${who(x.by,x.at)}<br>ตำแหน่ง: ${esc(d.loc)} · ปัญหา: ${esc(d.desc)}<br>วิธีแก้ไข: ${esc(d.fix)} · ผู้รับผิดชอบ: ${esc(d.owner)}${x.note?`<br>หมายเหตุ: ${esc(x.note)}`:''}${imgs([...(x.imgs||[]),...(d.imgs||[])])}
-  <div class="np"><label>สถานะการแก้ไข</label><select data-c="${i.id}|${k}|d.st">${Object.entries(ST).map(([v,l])=>`<option value="${v}" ${(d.st||'pending')===v?'selected':''}>${l}</option>`).join('')}</select></div><div class="mu" style="display:none">${ST[d.st||'pending']}</div></div>`}).join('')||'<span class="mu">ไม่มีรายการที่ไม่ผ่าน</span>'}</div>`;
+  <div class="np"><label>สถานะการแก้ไข</label><select data-c="${i.id}|${k}|d.st">${Object.entries(ST).map(([v,l])=>`<option value="${v}" ${(d.st||'pending')===v?'selected':''}>${l}</option>`).join('')}</select></div><div class="mu" style="display:none">${ST[d.st||'pending']}</div></div>`}).join('')||'<span class="mu">ไม่มีรายการที่ไม่ผ่าน</span>'}</div>${measH(i,true)}`;
 }
 
 let H={q:'',from:'',to:'',st:'',lq:''};
@@ -172,7 +232,7 @@ function manage(){
   <textarea rows="2" placeholder="รายละเอียด / วิธีการตรวจสอบ" data-m="items|${it.id}|how">${esc(it.how)}</textarea>${imgs(it.imgs)}${photoBtn('it',it.id)}<div>${who(it.by,it.at)}</div></div>`).join('')}
   <button data-a="additem" data-id="${c.id}">+ เพิ่มหัวข้อตรวจสอบ</button></div>`).join('');
   return `<h2>จัดการหัวข้อการตรวจสอบ (Checklist Management)</h2><p class="mu">ยังไม่มีหัวข้อจริงจากพนักงาน — เพิ่มหมวดหมู่และหัวข้อได้เองโดยไม่ต้องแก้โครงสร้างระบบ</p>
-  <p class="row"><button class="p" data-a="addcat">+ เพิ่มหมวดหมู่</button>${S.cats.length?'':'<button data-a="demo">สร้างโครงตัวอย่าง (Demo)</button>'}</p>${cats}`;
+  <p class="row"><button class="p" data-a="addcat">+ เพิ่มหมวดหมู่</button><button data-a="importform">นำเข้าหัวข้อจากใบจริง FW-PMQC-016(00)</button>${S.cats.length?'':'<button data-a="demo">สร้างโครงตัวอย่าง (Demo)</button>'}</p>${cats}`;
 }
 
 function users(){
@@ -183,7 +243,7 @@ function users(){
 async function loadPeople(){return;const ids=[...new Set([...S.insps.flatMap(i=>[i.uid,i.lastBy,...Object.values(i.results||{}).map(x=>x.by)]),...S.items.map(x=>x.by),...S.cats.map(x=>x.by),...S.log.map(x=>x.by)].filter(Boolean))];if(!ids.length)return;try{const p=await S.user.profiles(ids);let ch=false;ids.forEach(u=>{const n=(p[u]||{}).name||'';if(n&&S.people[u]!==n){S.people[u]=n;ch=true}});if(ch)render()}catch(e){}}
 
 const FN={r:'ผลตรวจ',note:'หมายเหตุ','d.loc':'ตำแหน่งที่พบ','d.desc':'รายละเอียดข้อผิดพลาด','d.fix':'วิธีแก้ไข','d.owner':'ผู้รับผิดชอบ','d.st':'สถานะการแก้ไข',imgs:'รูปภาพ','d.imgs':'รูปภาพข้อผิดพลาด',text:'ชื่อหัวข้อ',name:'ชื่อหมวด',how:'วิธีตรวจ',active:'เปิดใช้งาน'};
-const RV={pass:'Pass',fail:'Fail',na:'N/A'};
+const RV={pass:'Pass',fail:'N/C',na:'N/A'};
 const dv=(k,v)=>Array.isArray(v)?v.length+' รูป':k==='r'?(RV[v]||v||''):k==='d.st'?(ST[v||'pending']||v):typeof v==='boolean'?(v?'เปิด':'ปิด'):(v??'');
 function logw(kind,ref,ctx,label,o,n){try{col('auditlog').doc(nid()).set({kind,ref:ref||'',ctx:ctx||'',label:label||'',old:String(o??''),nw:String(n??''),by:S.uid,at:Date.now()})}catch(e){}}
 const logi=(id,l)=>{const i=S.insps.find(x=>x.id===id)||{};logw('inspection',id,`${i.no} / ${i.job}`,l,'','')};
@@ -203,13 +263,16 @@ async function swap(t,id,dir){
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id;
   if(a==='open'){const i=S.insps.find(x=>x.id===id);location.hash=(i.status==='done'?'report-':'inspect-')+id}
+  else if(a==='importform'){if(S.cats.length&&armed!=='imp'){armed='imp';b.textContent='มีหัวข้ออยู่แล้ว กดอีกครั้งเพื่อนำเข้าเพิ่ม';return}armed=null;b.disabled=true;b.textContent='กำลังนำเข้า...';let o=Date.now();
+    for(const [cn,its] of FORM){const c=nid();await col('categories').doc(c).set({name:cn,order:o++,by:S.uid,at:Date.now()});for(const t of its)await col('items').doc(nid()).set({cat:c,text:t,how:'',imgs:[],active:true,order:o++,by:S.uid,at:Date.now()})}
+    logw('checklist','','Checklist','นำเข้าหัวข้อจากใบ FW-PMQC-016(00)','','')}
   else if(a==='logout'){localStorage.removeItem('ats_name');location.reload()}
   else if(a==='delinsp'||a==='clearlog'){const key=a+id;if(armed!==key){armed=key;b.textContent='ยืนยันลบ?';setTimeout(()=>{if(armed===key){armed=null;render()}},3000);return}armed=null;
     if(a==='delinsp'){const i=S.insps.find(x=>x.id===id)||{},lg=S.log.filter(x=>x.ref===id);logw('inspection','',`${i.no} / ${i.job}`,'ลบใบตรวจสอบ','','');await col('inspections').doc(id).delete();for(const x of lg)await col('auditlog').doc(x.id).delete();location.hash='history'}
     else{const lg=S.log.filter(x=>!id||x.ref===id);for(const x of lg)await col('auditlog').doc(x.id).delete();logw('log',id,'','ล้างประวัติการแก้ไข'+(id?'ของใบงานนี้':'ทั้งหมด'),lg.length+' รายการ','')}}
   else if(a==='back')location.hash='inspect-'+id;
   else if(a==='start'){const g=k=>document.getElementById('n_'+k).value.trim();if(!g('no')||!g('job')){alert;b.textContent='กรุณากรอกหมายเลขตู้และ Job No.';return}
-    const n=nid();logw('inspection',n,g('no')+' / '+g('job'),'สร้างใบตรวจสอบ','','');await col('inspections').doc(n).set({no:g('no'),job:g('job'),dwg:g('dwg'),cust:g('cust'),inspector:g('insp'),date:g('date'),note:g('note'),status:'prog',uid:S.uid,created:Date.now(),results:{}});location.hash='inspect-'+n}
+    const n=nid();logw('inspection',n,g('no')+' / '+g('job'),'สร้างใบตรวจสอบ','','');await col('inspections').doc(n).set({tech:Object.fromEntries(TECH.map(([k])=>[k,g('t_'+k)])),no:g('no'),job:g('job'),dwg:g('dwg'),cust:g('cust'),inspector:g('insp'),date:g('date'),note:g('note'),status:'prog',uid:S.uid,created:Date.now(),results:{}});location.hash='inspect-'+n}
   else if(a==='res'){const cur=((S.insps.find(x=>x.id===id).results||{})[b.dataset.it]||{});await setRes(id,b.dataset.it,{r:b.dataset.v,...(b.dataset.v==='fail'&&!cur.d?{d:{st:'pending'}}:{})})}
   else if(a==='finish'){logi(id,'บันทึกและสรุปผล');await col('inspections').doc(id).update({status:'done',lastBy:S.uid,lastAt:Date.now()});location.hash='report-'+id}
   else if(a==='reopen'){logi(id,'เปิดแก้ไขอีกครั้ง');await col('inspections').doc(id).update({status:'prog'})}
@@ -232,6 +295,7 @@ document.getElementById('file').addEventListener('change',async e=>{
 });
 document.addEventListener('change',async e=>{
   const t=e.target;
+  if(t.dataset.ms){const id=location.hash.slice(1).split('-').slice(1).join('-'),i=S.insps.find(x=>x.id===id);if(!i)return;const k=t.dataset.ms,old=(i.meas||{})[k];i.meas={...(i.meas||{}),[k]:t.value};logw('result',id,`${i.no} / ${i.job}`,'ผลวัด/อนุมัติ · '+k,old,t.value);await col('inspections').doc(id).update({meas:i.meas,lastBy:S.uid,lastAt:Date.now()});return}
   if(t.dataset.h){H[t.dataset.h]=t.value;render();return}
   if(t.dataset.c){const [iid,itid,k]=t.dataset.c.split('|');
     if(k.startsWith('d.')){const cur=((S.insps.find(x=>x.id===iid).results||{})[itid]||{});await setRes(iid,itid,{d:{...(cur.d||{}),[k.slice(2)]:t.value}})}
