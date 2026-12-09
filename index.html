@@ -176,12 +176,11 @@ function dashboard(){
 }
 
 function newp(){
-  const f=(k,l,v='',t='text')=>`<div><label>${l}</label><input type="${t}" id="n_${k}" value="${esc(v)}"></div>`;
+  const f=(k,l)=>`<div><label>${l}</label><input id="n_${k}"></div>`;
   return `<h2>เริ่มตรวจสอบงานใหม่ (New Inspection)</h2><div class="card"><div class="f2">
-  ${f('no','ชื่อตู้ (Cubicle name / ATS Cabinet No.)')}${f('job','หมายเลขงาน (Job No.)')}${f('dwg','Drawing No. / Revision')}${f('cust','ชื่อลูกค้า (Customer name)')}${TECH.map(([k,l])=>f('t_'+k,l)).join('')}
-  ${f('insp','ชื่อผู้ตรวจสอบ',S.name)}${f('date','วันที่ตรวจสอบ',today(),'date')}</div>
-  <label style="margin-top:10px">หมายเหตุเพิ่มเติม</label><textarea id="n_note" rows="3"></textarea>
-  <p><button class="p" data-a="start">เริ่มตรวจสอบ</button></p></div>`;
+  ${f('pr','Project name')}${f('job','Job No.')}${f('sn','Panel serial no')}${f('dwg','Drawing No.')}</div>
+  <p class="mu">ผู้ตรวจสอบ: ${esc(S.name)} · วันที่: ${today()} (บันทึกอัตโนมัติ)</p>
+  <p><button class="p" data-a="start">เริ่มตรวจสอบ</button> <span id="nerr" style="color:var(--bad)"></span></p></div>`;
 }
 
 function insp(id){
@@ -271,8 +270,8 @@ document.addEventListener('click',async e=>{
     if(a==='delinsp'){const i=S.insps.find(x=>x.id===id)||{},lg=S.log.filter(x=>x.ref===id);logw('inspection','',`${i.no} / ${i.job}`,'ลบใบตรวจสอบ','','');await col('inspections').doc(id).delete();for(const x of lg)await col('auditlog').doc(x.id).delete();location.hash='history'}
     else{const lg=S.log.filter(x=>!id||x.ref===id);for(const x of lg)await col('auditlog').doc(x.id).delete();logw('log',id,'','ล้างประวัติการแก้ไข'+(id?'ของใบงานนี้':'ทั้งหมด'),lg.length+' รายการ','')}}
   else if(a==='back')location.hash='inspect-'+id;
-  else if(a==='start'){const g=k=>document.getElementById('n_'+k).value.trim();if(!g('no')||!g('job')){alert;b.textContent='กรุณากรอกหมายเลขตู้และ Job No.';return}
-    const n=nid();logw('inspection',n,g('no')+' / '+g('job'),'สร้างใบตรวจสอบ','','');await col('inspections').doc(n).set({tech:Object.fromEntries(TECH.map(([k])=>[k,g('t_'+k)])),no:g('no'),job:g('job'),dwg:g('dwg'),cust:g('cust'),inspector:g('insp'),date:g('date'),note:g('note'),status:'prog',uid:S.uid,created:Date.now(),results:{}});location.hash='inspect-'+n}
+  else if(a==='start'){const g=k=>document.getElementById('n_'+k).value.trim();if(!g('job')||!g('sn')){document.getElementById('nerr').textContent='กรุณากรอก Job No. และ Panel serial no';return}
+    const n=nid();logw('inspection',n,g('sn')+' / '+g('job'),'สร้างใบตรวจสอบ','','');await col('inspections').doc(n).set({tech:{pr:g('pr'),sn:g('sn')},no:g('sn'),job:g('job'),dwg:g('dwg'),cust:g('pr'),inspector:S.name,date:today(),note:'',status:'prog',uid:S.uid,created:Date.now(),results:{}});location.hash='inspect-'+n}
   else if(a==='res'){const cur=((S.insps.find(x=>x.id===id).results||{})[b.dataset.it]||{});await setRes(id,b.dataset.it,{r:b.dataset.v,...(b.dataset.v==='fail'&&!cur.d?{d:{st:'pending'}}:{})})}
   else if(a==='finish'){logi(id,'บันทึกและสรุปผล');await col('inspections').doc(id).update({status:'done',lastBy:S.uid,lastAt:Date.now()});location.hash='report-'+id}
   else if(a==='reopen'){logi(id,'เปิดแก้ไขอีกครั้ง');await col('inspections').doc(id).update({status:'prog'})}
