@@ -143,6 +143,7 @@ function stat(i){
 const who=(u,t)=>u?`<span class="mu">โดย ${esc(S.people[u]||'ผู้ใช้')} · ${new Date(t||Date.now()).toLocaleString('th-TH')}</span>`:'';
 const tag=s=>`<span class="tag ${s.c}">${s.t}</span>`;
 const imgs=a=>(a&&a.length)?`<div class="imgs">${a.map(u=>`<img src="${esc(u)}" alt="">`).join('')}</div>`:'';
+const imgsEd=(a,sc,id,it,ro)=>(a&&a.length)?`<div class="imgs">${a.map((u,k)=>`<span style="display:inline-block;margin:4px 8px 0 0;vertical-align:top"><img src="${esc(u)}" alt=""><br>${ro?'':`<button class="np" data-a="photo" data-s="${sc}" data-id="${id}" data-it="${it||''}" data-k="${k}">เปลี่ยนรูป</button> <button class="np d" data-a="rmimg" data-s="${sc}" data-id="${id}" data-it="${it||''}" data-k="${k}">ลบ</button>`}</span>`).join('')}</div>`:'';
 function photoBtn(scope,id,it){return S.assets?`<button class="np" data-a="photo" data-s="${scope}" data-id="${id}" data-it="${it||''}">📷 เพิ่มรูปประกอบ</button>`:''}
 
 function render(){
@@ -192,9 +193,9 @@ function itemH(i,it,ro){
   const fld=(k,l,v)=>`<div><label>${l}</label><input data-c="${i.id}|${it.id}|d.${k}" value="${esc(v)}" ${dis}></div>`;
   return `<div class="card"><b>${esc(it.text)}</b>${it.how?`<details><summary class="mu">วิธีตรวจสอบ</summary><p>${esc(it.how)}</p></details>`:''}${imgs(it.imgs)}
   <div class="seg">${[['pass','Pass (ผ่าน)'],['fail','N/C (ไม่ผ่าน)'],['na','N/A (ไม่เกี่ยวข้อง)']].map(([k,l])=>`<button class="${k} ${r.r===k?'on':''}" data-a="res" data-id="${i.id}" data-it="${it.id}" data-v="${k}" ${dis}>${l}</button>`).join('')}</div>
-  <input placeholder="หมายเหตุ" data-c="${i.id}|${it.id}|note" value="${esc(r.note)}" ${dis}><div class="row" style="margin-top:8px">${ro?'':photoBtn('r',i.id,it.id)}${who(r.by,r.at)}</div>${imgs(r.imgs)}
+  <input placeholder="หมายเหตุ" data-c="${i.id}|${it.id}|note" value="${esc(r.note)}" ${dis}><div style="margin-top:8px">${who(r.by,r.at)}</div>${imgsEd(r.imgs,'r',i.id,it.id,ro)}
   ${r.r==='fail'?`<div class="defect"><b style="color:var(--bad)">บันทึกข้อผิดพลาด (Defect)</b><div class="f2">${fld('loc','ตำแหน่งที่พบปัญหา',d.loc)}${fld('desc','รายละเอียดข้อผิดพลาด',d.desc)}${fld('fix','วิธีการแก้ไข',d.fix)}${fld('owner','ผู้รับผิดชอบ',d.owner)}
-  <div><label>สถานะการแก้ไข</label><select data-c="${i.id}|${it.id}|d.st" ${dis}>${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${(d.st||'pending')===k?'selected':''}>${v}</option>`).join('')}</select></div></div>${imgs(d.imgs)}${ro?'':photoBtn('d',i.id,it.id)}</div>`:''}</div>`;
+  <div><label>สถานะการแก้ไข</label><select data-c="${i.id}|${it.id}|d.st" ${dis}>${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${(d.st||'pending')===k?'selected':''}>${v}</option>`).join('')}</select></div></div>${imgsEd(d.imgs,'d',i.id,it.id,ro)}${ro?'':photoBtn('d',i.id,it.id)}</div>`:''}</div>`;
 }
 
 function report(id){
@@ -223,7 +224,7 @@ function manage(){
   const dis=(a,i)=>`<button data-a="mv" data-t="${a}" data-id="${i.id}" data-d="-1">↑</button><button data-a="mv" data-t="${a}" data-id="${i.id}" data-d="1">↓</button>`;
   const cats=S.cats.map(c=>`<div class="card"><div class="row"><input data-m="categories|${c.id}|name" value="${esc(c.name)}">${dis('categories',c)}<button class="d" data-a="del" data-t="categories" data-id="${c.id}">ลบ</button></div>
   ${S.items.filter(x=>x.cat===c.id).map(it=>`<div class="card" style="background:var(--bg)"><div class="row"><input data-m="items|${it.id}|text" value="${esc(it.text)}">${dis('items',it)}<label class="row"><input type="checkbox" style="width:auto" data-m="items|${it.id}|active" ${it.active!==false?'checked':''}>เปิดใช้งาน</label><button class="d" data-a="del" data-t="items" data-id="${it.id}">ลบ</button></div>
-  <textarea rows="2" placeholder="รายละเอียด / วิธีการตรวจสอบ" data-m="items|${it.id}|how">${esc(it.how)}</textarea>${imgs(it.imgs)}${photoBtn('it',it.id)}<div>${who(it.by,it.at)}</div></div>`).join('')}
+  <textarea rows="2" placeholder="รายละเอียด / วิธีการตรวจสอบ" data-m="items|${it.id}|how">${esc(it.how)}</textarea>${imgsEd(it.imgs,'it',it.id,'',false)}${photoBtn('it',it.id)}<div>${who(it.by,it.at)}</div></div>`).join('')}
   <button data-a="additem" data-id="${c.id}">+ เพิ่มหัวข้อตรวจสอบ</button></div>`).join('');
   return `<h2>จัดการหัวข้อการตรวจสอบ (Checklist Management)</h2><p class="mu">ยังไม่มีหัวข้อจริงจากพนักงาน — เพิ่มหมวดหมู่และหัวข้อได้เองโดยไม่ต้องแก้โครงสร้างระบบ</p>
   <p class="row"><button class="p" data-a="addcat">+ เพิ่มหมวดหมู่</button><button data-a="importform">นำเข้าหัวข้อจากใบจริง FW-PMQC-016(00)</button>${S.cats.length?'':'<button data-a="demo">สร้างโครงตัวอย่าง (Demo)</button>'}</p>${cats}`;
@@ -270,7 +271,11 @@ document.addEventListener('click',async e=>{
   else if(a==='res'){const cur=((S.insps.find(x=>x.id===id).results||{})[b.dataset.it]||{});await setRes(id,b.dataset.it,{r:b.dataset.v,...(b.dataset.v==='fail'&&!cur.d?{d:{st:'pending'}}:{})})}
   else if(a==='finish'){logi(id,'บันทึกและสรุปผล');await col('inspections').doc(id).update({status:'done',lastBy:S.uid,lastAt:Date.now()});location.hash='report-'+id}
   else if(a==='reopen'){logi(id,'เปิดแก้ไขอีกครั้ง');await col('inspections').doc(id).update({status:'prog'})}
-  else if(a==='photo'){target={s:b.dataset.s,id,it:b.dataset.it};document.getElementById('file').click()}
+  else if(a==='rmimg'){const key='rm'+b.dataset.s+id+b.dataset.it+b.dataset.k;if(armed!==key){armed=key;b.textContent='ยืนยันลบ?';setTimeout(()=>{if(armed===key){armed=null;render()}},3000);return}armed=null;
+    const sc=b.dataset.s,it=b.dataset.it,k=+b.dataset.k,fl=a=>(a||[]).filter((_,j)=>j!==k);
+    if(sc==='it'){const x=S.items.find(y=>y.id===id);await col('items').doc(id).update({imgs:fl(x.imgs)})}
+    else{const cur=((S.insps.find(x=>x.id===id).results||{})[it]||{});if(sc==='r')await setRes(id,it,{imgs:fl(cur.imgs)});else await setRes(id,it,{d:{...(cur.d||{}),imgs:fl((cur.d||{}).imgs)}})}}
+  else if(a==='photo'){target={s:b.dataset.s,id,it:b.dataset.it,k:b.dataset.k};document.getElementById('file').click()}
   else if(a==='addcat')logw('checklist','','Checklist','เพิ่มหมวดหมู่','','');if(a==='addcat')await col('categories').doc(nid()).set({name:'หมวดการตรวจสอบใหม่',order:Date.now(),by:S.uid,at:Date.now()});
   else if(a==='additem')logw('checklist','','Checklist','เพิ่มหัวข้อตรวจสอบ','','');if(a==='additem')await col('items').doc(nid()).set({cat:id,text:'รายการตรวจสอบใหม่',how:'',imgs:[],active:true,order:Date.now(),by:S.uid,at:Date.now()});
   else if(a==='mv')swap(b.dataset.t,id,+b.dataset.d);
@@ -281,10 +286,10 @@ document.addEventListener('click',async e=>{
 });
 document.getElementById('file').addEventListener('change',async e=>{
   const f=e.target.files[0];e.target.value='';if(!f||!target||!S.assets)return;
-  try{const r=await S.assets.upload(f),t=target;
-    if(t.s==='it'){const it=S.items.find(x=>x.id===t.id);await col('items').doc(t.id).update({imgs:[...(it.imgs||[]),r.url]})}
+  try{const r=await S.assets.upload(f),t=target,rp=a=>(t.k!==undefined&&t.k!==''?(a||[]).map((u,j)=>j==t.k?r.url:u):[...(a||[]),r.url]);
+    if(t.s==='it'){const it=S.items.find(x=>x.id===t.id);await col('items').doc(t.id).update({imgs:rp(it.imgs)})}
     else{const cur=((S.insps.find(x=>x.id===t.id).results||{})[t.it]||{});
-      if(t.s==='r')await setRes(t.id,t.it,{imgs:[...(cur.imgs||[]),r.url]});else await setRes(t.id,t.it,{d:{...(cur.d||{}),imgs:[...((cur.d||{}).imgs||[]),r.url]}})}
+      if(t.s==='r')await setRes(t.id,t.it,{imgs:rp(cur.imgs)});else await setRes(t.id,t.it,{d:{...(cur.d||{}),imgs:rp((cur.d||{}).imgs)}})}
   }catch(err){S.err='อัปโหลดรูปไม่สำเร็จ: '+(err.message||err.code);render()}
 });
 document.addEventListener('change',async e=>{
